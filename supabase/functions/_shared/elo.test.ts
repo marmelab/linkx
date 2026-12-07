@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ESTABLISHED_K_FACTOR,
   INITIAL_RATING,
-  PROVISIONAL_GAMES,
-  PROVISIONAL_K_FACTOR,
+  K_FACTOR,
   applyWave,
   expectedScore,
   formatDelta,
-  kFactor,
 } from './elo.ts'
 import type { BotRating, RatedGame } from './elo.ts'
 
@@ -37,14 +34,9 @@ function summary(result: ReturnType<typeof applyWave>, bot: string) {
 }
 
 describe('barème', () => {
-  it('part à 1200 et applique 40 puis 20', () => {
+  it('part à 1200 avec un coefficient de 40', () => {
     expect(INITIAL_RATING).toBe(1200)
-    expect(PROVISIONAL_GAMES).toBe(10)
-    expect(kFactor(0)).toBe(PROVISIONAL_K_FACTOR)
-    expect(kFactor(9)).toBe(PROVISIONAL_K_FACTOR)
-    expect(kFactor(10)).toBe(ESTABLISHED_K_FACTOR)
-    expect(kFactor(500)).toBe(ESTABLISHED_K_FACTOR)
-    expect(PROVISIONAL_K_FACTOR).toBeGreaterThan(ESTABLISHED_K_FACTOR)
+    expect(K_FACTOR).toBe(40)
   })
 
   it('donne une espérance d’une demie entre égaux', () => {
@@ -78,36 +70,21 @@ describe('application d’une vague', () => {
     expect(summary(result, 'b').draws).toBe(1)
   })
 
-  it('applique le coefficient établi à une IA rodée', () => {
-    const result = applyWave(start({ a: [1200, 30], b: [1200, 30] }), [
-      game('a', 'b', 'blue'),
-    ])
-    expect(summary(result, 'a').after).toBe(1209)
-    expect(summary(result, 'b').after).toBe(1191)
-  })
-
-  it('lit le coefficient à l’ouverture de la vague, pas sur un compteur qui monte', () => {
-    // Trois victoires sur cinq pour la jeune IA. Son coefficient double celui de
-    // la rodée, si bien qu'elle gagne plus de points que l'autre n'en perd : à
-    // l'équilibre 1214 contre 1193, et non deux écarts opposés.
+  it('garde le même coefficient à une IA rodée qu’à une nouvelle', () => {
     const games = [
-      game('jeune', 'rodee', 'blue'),
-      game('rodee', 'jeune', 'blue'),
       game('jeune', 'rodee', 'blue'),
       game('rodee', 'jeune', 'blue'),
       game('jeune', 'rodee', 'blue'),
     ]
     const result = applyWave(
-      start({ jeune: [1200, 9], rodee: [1200, 40] }),
+      start({ jeune: [1200, 0], rodee: [1200, 500] }),
       games,
     )
 
-    expect(summary(result, 'jeune').after).toBe(1214)
-    expect(summary(result, 'rodee').after).toBe(1193)
-    expect(summary(result, 'jeune').delta).toBeGreaterThan(
-      Math.abs(summary(result, 'rodee').delta),
-    )
-    expect(summary(result, 'jeune').ratedGames).toBe(14)
+    expect(summary(result, 'jeune').after).toBe(1215)
+    expect(summary(result, 'rodee').after).toBe(1185)
+    expect(summary(result, 'jeune').ratedGames).toBe(3)
+    expect(summary(result, 'rodee').ratedGames).toBe(503)
   })
 
   it('tient un écart dans les bornes sur une vague massive', () => {

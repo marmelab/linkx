@@ -8,13 +8,16 @@
 import type { PlayerId } from '../../../src/game/types.ts'
 
 export const INITIAL_RATING = 1200
-export const PROVISIONAL_GAMES = 10
-export const PROVISIONAL_K_FACTOR = 40
-export const ESTABLISHED_K_FACTOR = 20
+/**
+ * Coefficient unique, à vie : une IA change de version sans prévenir, et un
+ * coefficient réduit après rodage la laissait plusieurs semaines sous son
+ * niveau. Mesuré contre 20 : environ 30 % de bruit en plus d'une vague à
+ * l'autre, pour une semaine de rattrapage gagnée.
+ */
+export const K_FACTOR = 40
 
 export type BotRating = {
   rating: number
-  /** Parties déjà classées avant la vague : c'est elle qui fixe le coefficient. */
   ratedGames: number
 }
 
@@ -42,18 +45,6 @@ export type WaveResult = {
 
 export function expectedScore(rating: number, opponentRating: number): number {
   return 1 / (1 + 10 ** ((opponentRating - rating) / 400))
-}
-
-/**
- * Coefficient d'une partie : il se lit sur le nombre de parties classées **à
- * l'ouverture de la vague**, jamais sur un compteur qui monterait en cours de
- * calcul — comme les classements eux-mêmes (`applyWave`). Une IA garde donc son
- * coefficient de début de vague jusqu'à la clôture.
- */
-export function kFactor(ratedGamesBeforeWave: number): number {
-  return ratedGamesBeforeWave < PROVISIONAL_GAMES
-    ? PROVISIONAL_K_FACTOR
-    : ESTABLISHED_K_FACTOR
 }
 
 type Tally = { wins: number; draws: number; losses: number }
@@ -107,7 +98,6 @@ const MAX_ITERATIONS = 500
 function solveRatings(
   bots: ReadonlySet<string>,
   before: ReadonlyMap<string, BotRating>,
-  kFactors: ReadonlyMap<string, number>,
   obtained: ReadonlyMap<string, number>,
   games: readonly RatedGame[],
   deltas: Map<string, number>,
@@ -129,7 +119,7 @@ function solveRatings(
 
     let move = 0
     for (const bot of bots) {
-      const delta = required(kFactors, bot) *
+      const delta = K_FACTOR *
         (required(obtained, bot) - required(expected, bot))
       const target = required(before, bot).rating + delta
       const rating = required(current, bot)
@@ -185,13 +175,11 @@ export function applyWave(
 
   const before = new Map<string, BotRating>()
   const deltas = new Map<string, number>()
-  const kFactors = new Map<string, number>()
   const tally = new Map<string, Tally>()
   for (const bot of bots) {
     const initial = startingRating(start, bot)
     before.set(bot, initial)
     deltas.set(bot, 0)
-    kFactors.set(bot, kFactor(initial.ratedGames))
     tally.set(bot, { wins: 0, draws: 0, losses: 0 })
   }
 
@@ -219,7 +207,7 @@ export function applyWave(
     }
   }
 
-  solveRatings(bots, before, kFactors, obtained, games, deltas)
+  solveRatings(bots, before, obtained, games, deltas)
 
   const ratings = new Map<string, BotRating>(start)
   const summaries: BotSummary[] = []
