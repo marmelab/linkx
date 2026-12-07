@@ -96,7 +96,8 @@ C'est la règle la plus importante du dépôt.
 ## Tests et vérification
 
 - Ajouter ou adapter des tests de domaine pour toute modification de règles, de chute, de passe ou de connexion, et toujours couvrir le cas de refus.
-- Les scripts `test` relèvent `--testTimeout` à 20 s dans `package.json`, pas dans `vite.config.ts` : Vitest 3 embarque sa propre copie de Vite, dont les types ne se mêlent pas à ceux de Vite 8. Un test franchement plus long garde son délai explicite.
+- Les scripts `test` relèvent `--testTimeout` à 20 s dans `package.json`. Un test franchement plus long garde son délai explicite.
+- `vite-node`, qui lance `scripts/*.ts`, est une dépendance directe : Vitest 4 ne l'embarque plus.
 - Pour toute modification d'interface, faire le passage navigateur décrit dans `plan.md` sur un viewport bureau et un viewport mobile : aucun débordement horizontal, aucune erreur console. `fixtures/urls.md` fournit des positions prêtes à coller.
 
 Vérification finale obligatoire :

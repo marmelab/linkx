@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { describe, expect, it } from 'vitest'
 import { enumerateLegalMoves } from './legalMoves.ts'
 import { chooseMasterMove } from './engineSearch.ts'
