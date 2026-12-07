@@ -16,7 +16,7 @@
     "@tanstack/react-query": "^5.102.8",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-router": "^7.18.3"
+    "react-router": "^7.18.7"
   },
   "devDependencies": {
     "@types/node": "^24.13.2",
@@ -26,7 +26,7 @@
     "oxlint": "^1.71.0",
     "supabase": "^2.116.0",
     "typescript": "~6.0.2",
-    "vite": "^8.1.1",
+    "vite": "^8.1.6",
     "vitest": "^3.2.4"
   }
 }
